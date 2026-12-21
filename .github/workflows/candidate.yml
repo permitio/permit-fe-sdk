@@ -1,0 +1,118 @@
+name: Validate SDK
+
+on:
+  workflow_call:
+    outputs:
+      version:
+        value: ${{ jobs.build.outputs.version }}
+      sha256:
+        value: ${{ jobs.build.outputs.sha256 }}
+      sbom:
+        value: ${{ jobs.build.outputs.sbom }}
+      artifact:
+        value: ${{ jobs.build.outputs.artifact }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  build:
+    name: Check and pack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.candidate.outputs.version }}
+      sha256: ${{ steps.candidate.outputs.sha256 }}
+      sbom: ${{ steps.candidate.outputs.sbom }}
+      artifact: ${{ steps.save.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        env:
+          npm_config_ignore_scripts: 'true'
+      - name: Audit the SDK, demo and development tools before installation
+        run: |
+          status=0
+          pnpm audit --json > "$RUNNER_TEMP/audit.json" || status=$?
+          node .github/scripts/pnpm-audit.ts "$RUNNER_TEMP/audit.json" "$status"
+          exit "$status"
+      - name: Install locked tools without lifecycle scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Check formatting, lint, types, spelling, secrets and workflows
+        run: pnpm exec prek run --all-files --show-diff-on-failure
+      - name: Test workflow scripts and notification payloads
+        run: node --test .github/scripts/*.test.ts
+      - name: Check for unsafe actions and known advisories
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: '1.33.1'
+          online-audits: true
+          advanced-security: false
+          strict-collection: true
+      - name: Build the SDK and package only its production dependencies in the SBOM
+        run: |
+          pnpm build
+          mkdir candidate
+          pnpm pack --ignore-scripts --out candidate/sdk.tgz
+          pnpm --filter permit-fe-sdk sbom --prod --lockfile-only --sbom-format cyclonedx \
+            --sbom-spec-version 1.6 --out candidate/sbom.cdx.json
+          jq -e '.components | length > 0' candidate/sbom.cdx.json
+      - name: Check the package contents and bind the archive and SBOM to this run
+        id: candidate
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: node .github/scripts/npm-release.ts candidate
+      - name: Save the exact package for consumer tests and publishing
+        id: save
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-${{ github.run_attempt }}
+          path: candidate/
+          if-no-files-found: error
+
+  test:
+    name: Offline tests and consumer checks on Node ${{ matrix.node }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.13.0', '24.0.0', '24.24.0', '26.0.0', '26.15.0']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        env:
+          npm_config_ignore_scripts: 'true'
+      - name: Install the audited lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Require non-empty test and coverage runs without skipped tests
+        run: |
+          pnpm test --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/tests.json"
+          jq -e '.numTotalTests > 0 and .numTotalTests == .numPassedTests' "$RUNNER_TEMP/tests.json"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: candidate
+      - name: Audit and load the packed SDK from a clean consumer project
+        env:
+          EXPECTED_SHA256: ${{ needs.build.outputs.sha256 }}
+        run: bash .github/scripts/check-consumer.sh

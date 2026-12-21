@@ -1,0 +1,60 @@
+version: 2
+updates:
+  # The root pnpm workspace includes demo_server and its dependencies.
+  - package-ecosystem: npm
+    directory: /
+    versioning-strategy: increase
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    commit-message:
+      prefix: deps
+      prefix-development: deps-dev
+    groups:
+      tooling:
+        patterns: ['@j178/prek', 'typescript', 'oxlint', 'oxfmt', 'vitest', '@vitest/*', 'yaml']
+        update-types: [minor, patch]
+      minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+      npm-security:
+        applies-to: security-updates
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps
+    groups:
+      actions-minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+      actions-security:
+        applies-to: security-updates
+        patterns: ['*']
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps
+    groups:
+      hooks-minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+      hooks-security:
+        applies-to: security-updates
+        patterns: ['*']
