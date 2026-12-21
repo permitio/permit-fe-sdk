@@ -1,0 +1,76 @@
+minimum_prek_version: '0.6.1'
+update:
+  cooldown_days: 7
+  freeze: true
+
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8 # frozen: v1.33.1
+    hooks:
+      - id: zizmor
+  - repo: https://github.com/rhysd/actionlint
+    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca # frozen: v1.7.12
+    hooks:
+      - id: actionlint
+  - repo: https://github.com/crate-ci/typos
+    rev: 530a344fe896d73d3051f14d9985d10463c95fba # frozen: v1.53.0
+    hooks:
+      - id: typos
+        args: [--force-exclude]
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: a6564f5d57444e123433a5c9af733e3975c77229 # frozen: v0.11.0.1-1
+    hooks:
+      - id: shellcheck
+  - repo: https://github.com/scop/pre-commit-shfmt
+    rev: f610ff2b04f2e83e576ee003a985cff981e338fe # frozen: v3.15.0-1
+    hooks:
+      - id: shfmt
+        args: [--diff, --indent=2]
+  - repo: local
+    hooks:
+      - id: lockfile
+        name: Check the frozen dependency graph
+        entry: pnpm install --lockfile-only --offline --frozen-lockfile --ignore-scripts
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: lint
+        name: Lint the SDK and demo
+        entry: pnpm run lint
+        language: system
+        pass_filenames: false
+      - id: format
+        name: Check the SDK and demo formatting
+        entry: pnpm run format:check
+        language: system
+        pass_filenames: false
+      - id: types
+        name: Type-check the SDK and demo
+        entry: pnpm run typecheck
+        language: system
+        pass_filenames: false
+      - id: lint-ci
+        name: Lint the CI scripts
+        entry: pnpm exec oxlint -c .github/scripts/.oxlintrc.json --deny-warnings .github/scripts
+        language: system
+        pass_filenames: false
+      - id: format-ci
+        name: Check the CI script formatting
+        entry: pnpm exec oxfmt --check '.github/scripts/*.ts'
+        language: system
+        pass_filenames: false
+      - id: types-ci
+        name: Type-check the CI scripts
+        entry: pnpm exec tsc -p .github/scripts
+        language: system
+        pass_filenames: false
+      - id: workflows
+        name: Check workflow gates
+        entry: node --test .github/scripts/workflows.test.ts
+        language: system
+        pass_filenames: false
+        always_run: true

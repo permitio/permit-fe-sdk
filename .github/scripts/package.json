@@ -1,0 +1,8 @@
+{
+  "name": "permit-fe-sdk-ci",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#scripts/*": "./*.ts"
+  }
+}

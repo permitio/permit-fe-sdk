@@ -1,0 +1,73 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "import", "unicorn"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "pedantic": "warn",
+    "style": "warn"
+  },
+  "rules": {
+    "curly": ["warn", "multi-line"],
+    "func-style": ["warn", "declaration", { "allowArrowFunctions": true }],
+    "import/consistent-type-specifier-style": ["warn", "prefer-top-level-if-only-type-imports"],
+    "max-params": ["warn", 5],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [{ "group": [".", "..", "./**", "../**"], "message": "Use package imports." }]
+      }
+    ],
+    "one-var": ["warn", "never"],
+    "sort-imports": ["warn", { "ignoreCase": true, "ignoreDeclarationSort": true }],
+    "unicorn/no-useless-undefined": ["warn", { "checkArguments": false }],
+    // The public Permit factory is called without new. Its named exports carry their own docs.
+    "new-cap": ["warn", { "capIsNewExceptions": ["Permit"] }],
+    "import/no-named-export": "off",
+    "import/prefer-default-export": "off",
+    "import/exports-last": "off",
+    "import/group-exports": "off",
+    // Match the Node SDK's conventions for wire objects, conditional expressions and status codes.
+    "sort-keys": "off",
+    "no-ternary": "off",
+    "no-magic-numbers": ["warn", { "ignore": [-1, 0, 1, 200, 400, 403, 502, 4000] }],
+    // Instance methods close over one state object. Count the method bodies separately.
+    "max-lines-per-function": [
+      "warn",
+      { "max": 150, "skipBlankLines": true, "skipComments": true }
+    ],
+    "max-statements": ["warn", 25]
+  },
+  "overrides": [
+    {
+      "files": ["src/index.ts"],
+      "rules": {
+        // These public live bindings expose the last client and its CASL rules.
+        "import/no-mutable-exports": "off",
+        "init-declarations": "off"
+      }
+    },
+    {
+      "files": ["src/types.ts"],
+      "rules": {
+        // Keep PermitStateSchema an interface so existing type augmentations still work.
+        "typescript/consistent-indexed-object-style": "off"
+      }
+    },
+    {
+      "files": ["src/*.test.ts", "demo_server/*.test.ts"],
+      "rules": {
+        // Suites group related tests in one callback and assert numeric fixture values.
+        "max-lines-per-function": "off",
+        "no-magic-numbers": "off"
+      }
+    },
+    {
+      "files": ["demo_server/**/*.ts"],
+      "rules": {
+        // The demo is Node-only. Browser SDK sources still reject Node built-ins.
+        "import/no-nodejs-modules": "off"
+      }
+    }
+  ]
+}
