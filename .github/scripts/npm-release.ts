@@ -51,6 +51,22 @@ function newerStable(version: string, latest: string): boolean {
   return Number(nextPatch) > Number(patch);
 }
 
+/** Build the npm command for the same local tarball validated by the candidate job. */
+export function publishArgs(channel: string): string[] {
+  return [
+    'publish',
+    archivePath,
+    '--ignore-scripts',
+    '--access',
+    'public',
+    '--tag',
+    channel,
+    '--registry',
+    registry,
+    '--provenance',
+  ];
+}
+
 /** Refuse to overwrite an existing version or roll back the latest stable channel. */
 export async function publishIfMissing(
   version: string,
@@ -246,18 +262,7 @@ if (import.meta.main) {
     const channel = releaseChannel(tag, version, process.env['RELEASE_PRERELEASE'] === 'true');
     if (command === 'publish') {
       await publishIfMissing(version, archive, async () => {
-        await run('npm', [
-          'publish',
-          archivePath,
-          '--ignore-scripts',
-          '--access',
-          'public',
-          '--tag',
-          channel,
-          '--registry',
-          registry,
-          '--provenance',
-        ]);
+        await run('npm', publishArgs(channel));
       });
       output('channel', channel);
     } else if (command === 'verify') {
