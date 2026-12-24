@@ -50,7 +50,7 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Check formatting, lint, types, spelling, secrets and workflows
         run: pnpm exec prek run --all-files --show-diff-on-failure
-      - name: Test workflow scripts and notification payloads
+      - name: Test the workflow scripts
         run: node --test .github/scripts/*.test.ts
       - name: Check for unsafe actions and known advisories
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2

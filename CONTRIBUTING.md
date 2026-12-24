@@ -31,9 +31,21 @@ manifest change. Keep lifecycle scripts disabled during installation.
   deny and error cases. Tests require no credentials.
 - Explain any change to request or response formats in the [README](README.md).
   For local testing with a live PDP, follow the demo instructions there.
-- To inspect notifications offline, run `node .github/scripts/slack-previews.ts`.
-  The script writes ignored JSON files under `.github/scripts/slack-previews/` and prints
-  Block Kit preview links. Keep generated previews out of commits.
+
+## Slack messages
+
+The [`slack-notify`](https://github.com/permitio/actions/tree/main/slack-notify) action words
+and posts the Slack messages of three workflows:
+
+- `security.yml` posts the weekly scan to the security channel when it has something to report.
+  A clean scan posts nothing.
+- `release.yml` posts each release or failed release to the R&D channel.
+- `ci.yml` posts a run on `main` that did not pass to the R&D channel.
+
+To change a message, edit the `config` of its step. The README of the action lists the options.
+With `dry-run: true` the action posts nothing, sets the message as its output `payload`, and fails
+if the configuration is wrong. The run logs of this repository are public, so do not print the
+message of the security scan.
 
 ## Release process for maintainers
 

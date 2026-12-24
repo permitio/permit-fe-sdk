@@ -9,8 +9,8 @@
   deny and malformed responses. Use the returned client for each user session.
 - Run `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` and `pnpm build`.
   Run `pnpm exec prek run --all-files` for the repository checks.
-- For workflow edits run `node --test .github/scripts/*.test.ts`. Use
-  `node .github/scripts/slack-previews.ts` to inspect messages offline. Do not post test messages
-  to real webhooks or commit generated previews.
+- For workflow edits run `node --test .github/scripts/*.test.ts`. The section on Slack messages in
+  [CONTRIBUTING.md](CONTRIBUTING.md) says how to change one. Do not post test messages to real
+  webhooks.
 - Leave publishing and version changes for a separate maintainer-approved release.
   See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
