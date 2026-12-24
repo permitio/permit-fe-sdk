@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { InputError } from '#scripts/slack';
+
+class InputError extends Error {}
 
 const severityOrder = ['critical', 'high', 'moderate', 'low', 'info'] as const;
 

@@ -240,6 +240,3 @@ dist
 credentials*
 .pypirc
 .npmrc
-
-# Generated Slack previews
-slack-previews/
