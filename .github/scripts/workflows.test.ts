@@ -255,3 +255,24 @@ exit "$STATUS"
     }
   }
 });
+
+test('publishing requires successful push CI on main for the tagged commit', () => {
+  const gate = release.jobs['publish']?.steps?.find((step) => step.run?.includes('gh run list'));
+  assert.ok(gate?.run);
+  const script = `
+    git() { [[ "$*" == 'merge-base --is-ancestor abc origin/main' ]]; }
+    gh() {
+      [[ "$*" == 'run list --workflow ci.yml --event push --branch main --commit abc --limit 1 --json conclusion,headSha' ]] || return 1
+      echo "$RUNS"
+    }
+    ${gate.run}`;
+  const good = { conclusion: 'success', headSha: 'abc' };
+  function passes(runs: unknown[]) {
+    const env = { PATH: process.env['PATH'], GITHUB_SHA: 'abc', RUNS: JSON.stringify(runs) };
+    return spawnSync('bash', ['-euo', 'pipefail', '-c', script], { env }).status === 0;
+  }
+  assert.equal(passes([good]), true);
+  assert.equal(passes([]), false);
+  assert.equal(passes([{ ...good, headSha: 'def' }]), false);
+  assert.equal(passes([{ ...good, conclusion: 'failure' }]), false);
+});

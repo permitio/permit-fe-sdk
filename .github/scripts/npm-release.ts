@@ -189,13 +189,20 @@ export function checkFiles(files: string[]): void {
     'package/LICENSE',
     'package/README.md',
     'package/package.json',
-    ...['index', 'service', 'types', 'transport'].flatMap((file) => [
+    ...['index', 'types', 'transport', 'service'].flatMap((file) => [
       `package/lib/${file}.js`,
       `package/lib/${file}.d.ts`,
     ]),
   ]);
   if (files.length !== allowed.size || files.some((file) => !allowed.delete(file))) {
-    throw new Error('The package must contain only the SDK, its declarations, README and license.');
+    throw new Error('The package must contain only the SDK, its declarations, README and LICENSE.');
+  }
+}
+
+/** Require the same license in the published manifest and the reviewed source tree. */
+export function checkLicense(license: unknown, packed: Buffer, reviewed: Buffer): void {
+  if (license !== 'Apache-2.0' || !packed.equals(reviewed)) {
+    throw new Error('Expected Apache-2.0 metadata and the reviewed LICENSE in the archive.');
   }
 }
 
@@ -206,7 +213,12 @@ if (import.meta.main) {
   checkFiles(files);
   const manifest = JSON.parse(
     execFileSync('tar', ['-xOzf', archivePath, 'package/package.json'], { encoding: 'utf8' }),
-  ) as { name: string; version: string };
+  ) as { name: string; version: string; license?: string };
+  checkLicense(
+    manifest.license,
+    execFileSync('tar', ['-xOzf', archivePath, 'package/LICENSE']),
+    readFileSync('LICENSE'),
+  );
   const { version } = manifest;
   const reviewed = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
   if (manifest.name !== name || version !== reviewed.version) {
