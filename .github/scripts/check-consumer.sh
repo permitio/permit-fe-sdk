@@ -26,7 +26,9 @@ jq -e --slurpfile sdk sbom.cdx.json '
 node --input-type=module -e '
   import { Permit } from "permit-fe-sdk";
   import assert from "node:assert/strict";
+  import { cpSync, mkdtempSync } from "node:fs";
   import { createRequire } from "node:module";
+  import { dirname, join } from "node:path";
   const require = createRequire(import.meta.url);
   assert.equal(typeof Permit, "function");
   assert.equal(require("permit-fe-sdk").Permit, Permit);
@@ -41,4 +43,12 @@ node --input-type=module -e '
     assert.equal(require(path + ".js"), require(path));
   }
   assert.equal(typeof require("permit-fe-sdk/lib/service").generateStateKey, "function");
+
+  // Jest 27 and 28 cannot resolve package imports. Load both entries without the manifest
+  // next to the installed SDK so they still resolve the same dependencies.
+  const root = dirname(require.resolve("permit-fe-sdk/package.json"));
+  const legacy = mkdtempSync(join(dirname(root), "legacy-"));
+  cpSync(join(root, "lib"), legacy, { recursive: true });
+  assert.equal(typeof require(legacy).Permit, "function");
+  assert.equal(typeof require(join(legacy, "service")).getBulkPermissionFromBE, "function");
 '

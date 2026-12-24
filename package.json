@@ -24,17 +24,10 @@
   ],
   "type": "commonjs",
   "main": "lib/index.js",
-  "browser": {
-    "#transport": "./lib/transport.js",
-    "#client": "./lib/index.js"
-  },
   "types": "lib/index.d.ts",
-  "imports": {
-    "#transport": "./lib/transport.js",
-    "#client": "./lib/index.js"
-  },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.consumer.json",
+    "build": "pnpm build:lib && tsc -p tsconfig.consumer.json",
+    "build:lib": "tsc -p tsconfig.build.json && node .github/scripts/link-commonjs.ts",
     "format": "oxfmt --write src demo_server tests package.json tsconfig*.json *.mts",
     "format:check": "oxfmt --check src demo_server tests package.json tsconfig*.json *.mts",
     "lint": "oxlint --deny-warnings src demo_server tests vitest.config.mts",
