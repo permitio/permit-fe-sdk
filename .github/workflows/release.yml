@@ -34,7 +34,7 @@ jobs:
     environment: production
     permissions:
       contents: read
-      checks: read
+      actions: read
       id-token: write
       attestations: write
       artifact-metadata: write
@@ -49,15 +49,15 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Require a commit merged to main with a successful Actions CI check
+      - name: Require successful main push CI for this commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-          checks="repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs"
-          gh api "$checks?check_name=CI&app_id=15368" |
-            jq -e '.total_count > 0 and (.check_runs | length > 0
-              and all(.app.id == 15368 and .conclusion == "success"))'
+          gh run list --workflow ci.yml --event push --branch main --commit "$GITHUB_SHA" \
+            --limit 1 --json conclusion,headSha |
+            jq -e --arg sha "$GITHUB_SHA" \
+              'length == 1 and .[0].headSha == $sha and .[0].conclusion == "success"'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc

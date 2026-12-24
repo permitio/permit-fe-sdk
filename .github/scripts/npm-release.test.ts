@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import {
   checkFiles,
+  checkLicense,
   publishIfMissing,
   releaseChannel,
   verifyPublished,
@@ -135,16 +136,28 @@ test('the archive excludes fixtures and includes all declarations and runtime en
     'package/README.md',
     'package/package.json',
     'package/lib/index.js',
-    'package/lib/service.js',
     'package/lib/types.js',
     'package/lib/index.d.ts',
-    'package/lib/service.d.ts',
     'package/lib/types.d.ts',
+    'package/lib/service.js',
+    'package/lib/service.d.ts',
     'package/lib/transport.js',
     'package/lib/transport.d.ts',
   ];
   checkFiles(files);
   assert.throws(() => checkFiles(files.slice(1)));
+  assert.throws(() => checkFiles([...files, 'package/LICENSE-APACHE']));
   assert.throws(() => checkFiles([...files, 'package/lib/test.js']));
+  assert.throws(() => checkFiles([...files.slice(1), 'package/lib/unknown.js']));
+  assert.throws(() => checkFiles([...files.slice(1), 'package/lib/unknown.d.ts']));
   assert.throws(() => checkFiles([...files.slice(1), 'package/README.md']));
+});
+
+test('the archive must declare Apache-2.0 and ship the reviewed license', () => {
+  const text = Buffer.from('reviewed license');
+  checkLicense('Apache-2.0', text, text);
+  for (const license of [undefined, 'MIT', 'MIT OR Apache-2.0']) {
+    assert.throws(() => checkLicense(license, text, text), /Apache-2.0/u);
+  }
+  assert.throws(() => checkLicense('Apache-2.0', Buffer.from('other'), text), /LICENSE/u);
 });

@@ -6,36 +6,36 @@
   "bugs": {
     "url": "https://github.com/permitio/permit-fe-sdk/issues"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "author": "Permit",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/permitio/permit-fe-sdk.git"
   },
   "files": [
-    "lib/*.js",
-    "lib/*.d.ts"
+    "lib/index.js",
+    "lib/index.d.ts",
+    "lib/service.js",
+    "lib/service.d.ts",
+    "lib/transport.js",
+    "lib/transport.d.ts",
+    "lib/types.js",
+    "lib/types.d.ts"
   ],
-  "type": "module",
+  "type": "commonjs",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
-  "exports": {
-    ".": "./lib/index.js",
-    "./service": "./lib/service.js",
-    "./lib/*.js": "./lib/*.js",
-    "./lib/*": "./lib/*.js",
-    "./package.json": "./package.json"
-  },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.consumer.json",
-    "format": "oxfmt --write src demo_server tests package.json tsconfig*.json *.ts",
-    "format:check": "oxfmt --check src demo_server tests package.json tsconfig*.json *.ts",
-    "lint": "oxlint --deny-warnings src demo_server tests vitest.config.ts",
+    "build": "pnpm build:lib && tsc -p tsconfig.consumer.json",
+    "build:lib": "tsc -p tsconfig.build.json && node .github/scripts/link-commonjs.ts",
+    "format": "oxfmt --write src demo_server tests package.json tsconfig*.json *.mts",
+    "format:check": "oxfmt --check src demo_server tests package.json tsconfig*.json *.mts",
+    "lint": "oxlint --deny-warnings src demo_server tests vitest.config.mts",
     "test": "vitest run --coverage",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "axios": "1.22.0"
+    "axios": "0.36.0"
   },
   "devDependencies": {
     "@j178/prek": "0.6.1",
@@ -46,9 +46,6 @@
     "typescript": "7.0.2",
     "vitest": "5.1.2",
     "yaml": "2.9.1"
-  },
-  "engines": {
-    "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
   },
   "packageManager": "pnpm@12.29.0"
 }
