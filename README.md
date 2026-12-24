@@ -16,6 +16,14 @@ This branch describes the upcoming 2.x API. If you use 1.x, see the
 
 [migration]: https://github.com/permitio/permit-fe-sdk/blob/main/MIGRATION.md
 
+## Available demo apps
+
+Run the [React][react] or [Angular][angular] example with the local demo server.
+Both use CASL and clear permissions when switching users.
+
+[react]: https://github.com/permitio/permit-fe-sdk/tree/main/examples/react
+[angular]: https://github.com/permitio/permit-fe-sdk/tree/main/examples/angular
+
 ## Show an edit button
 
 Give the SDK a signed-in user ID and a URL on your own backend. This example asks whether the

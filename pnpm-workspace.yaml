@@ -1,5 +1,6 @@
 packages:
   - demo_server
+  - examples
 engineStrict: true
 ignoreScripts: true
 minimumReleaseAge: 10080

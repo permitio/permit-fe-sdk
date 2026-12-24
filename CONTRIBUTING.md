@@ -17,10 +17,15 @@ pnpm exec prek install
 pnpm exec prek run --all-files
 pnpm test
 pnpm build
+pnpm --dir examples build
 node --test .github/scripts/*.test.ts
 ```
 
-The SDK and the demo share a workspace lockfile. Commit changes to `pnpm-lock.yaml` with the
+The SDK build generates `lib/API.md` from its public declarations. Both the
+[React](examples/react/README.md) and [Angular](examples/angular/README.md) apps use the local
+SDK. Angular's template compiler requires a separate TypeScript version.
+
+The SDK, demo and examples share a workspace lockfile. Commit changes to `pnpm-lock.yaml` with the
 manifest change. Keep lifecycle scripts disabled during installation.
 
 ## Check your changes

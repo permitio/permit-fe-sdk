@@ -62,6 +62,8 @@ jobs:
       - name: Build the SDK and package only its production dependencies in the SBOM
         run: |
           pnpm build
+          pnpm --dir examples lint
+          pnpm --dir examples build
           mkdir candidate
           pnpm pack --ignore-scripts --out candidate/sdk.tgz
           pnpm --filter permit-fe-sdk sbom --prod --lockfile-only --sbom-format cyclonedx \

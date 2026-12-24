@@ -1,0 +1,29 @@
+{
+  "name": "permission-examples",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit -p react && vite build react && ngc -p angular && vite build angular",
+    "react": "vite react --port 3000 --strictPort",
+    "angular": "ngc -p angular && vite angular --port 3000 --strictPort",
+    "lint": "oxlint --deny-warnings react/main.tsx angular/main.ts angular/vite.config.mjs && oxfmt --check *.json react/main.tsx angular/main.ts angular/vite.config.mjs"
+  },
+  "dependencies": {
+    "@angular/compiler": "21.2.27",
+    "@angular/core": "21.2.27",
+    "@angular/platform-browser": "21.2.27",
+    "@casl/ability": "7.1.4",
+    "permit-fe-sdk": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@angular/compiler-cli": "21.2.27",
+    "@babel/core": "7.29.7",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.4"
+  }
+}
