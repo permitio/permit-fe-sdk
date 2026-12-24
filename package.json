@@ -1,6 +1,6 @@
 {
   "name": "permit-fe-sdk",
-  "version": "0.0.0-ci",
+  "version": "1.7.3",
   "description": "Load permission checks from your backend for frontend authorization and CASL.",
   "homepage": "https://github.com/permitio/permit-fe-sdk#readme",
   "bugs": {
