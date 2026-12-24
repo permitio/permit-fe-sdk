@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       axios:
-        specifier: 1.22.0
-        version: 1.22.0(debug@4.4.3)
+        specifier: 0.36.0
+        version: 0.36.0
     devDependencies:
       '@j178/prek':
         specifier: 0.6.1
@@ -904,6 +904,9 @@ packages:
   atomic-sleep@1.0.0:
     resolution: {integrity: sha512-kNOjDqAh7px0XWNI+4QbzoiR/nTkHAWNud2uvnJquD1/x5a7EQZMJT0AczqK0Qn67oY/TTQ1LbUKajZpp3I9tQ==}
     engines: {node: '>=8.0.0'}
+
+  axios@0.36.0:
+    resolution: {integrity: sha512-CdC6KUc3hxtwTq2iYkZk8EDMXDbT6d5x99FlDajEmh32qHH877fBmRNjGzSs7wKMaIRCOhjYypV1HfRNFP319A==}
 
   axios@1.22.0:
     resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
@@ -2000,6 +2003,13 @@ snapshots:
 
   atomic-sleep@1.0.0: {}
 
+  axios@0.36.0:
+    dependencies:
+      follow-redirects: 1.16.3
+      form-data: 4.0.7
+    transitivePeerDependencies:
+      - debug
+
   axios@1.22.0(debug@4.4.3):
     dependencies:
       follow-redirects: 1.16.3(debug@4.4.3)
@@ -2160,6 +2170,8 @@ snapshots:
       statuses: 2.0.2
     transitivePeerDependencies:
       - supports-color
+
+  follow-redirects@1.16.3: {}
 
   follow-redirects@1.16.3(debug@4.4.3):
     optionalDependencies:

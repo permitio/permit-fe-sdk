@@ -1,188 +1,329 @@
-import axios from 'axios';
 import {
-  fetchPermission,
+  isDecisionList,
+  isSuccessfulStatus,
+  keyPart,
   requestConfig,
   requestUrl,
-  resourceKey,
-} from 'permit-fe-sdk/lib/transport';
-import type {
-  ActionResourceSchema,
-  Attributes,
-  CaslPermissionSchema,
-  HttpMethod,
-  PermitCheckSchema,
-  PermitProps,
-  PermitStateSchema,
-} from 'permit-fe-sdk/lib/types';
+  resourceKeySuffix,
+} from '#transport';
+import axios, { type AxiosRequestConfig, type AxiosRequestHeaders } from 'axios';
 
-export type {
-  ActionResourceSchema,
-  CaslPermissionSchema,
-  HttpMethod,
-  PermitCheckSchema,
-  PermitProps,
-  PermitStateSchema,
-  ReBACResourceSchema,
-} from 'permit-fe-sdk/lib/types';
+/**
+ * HTTP method type for permission check requests.
+ * - 'GET': Traditional permission check without attributes in the body
+ * - 'POST': ABAC-enabled permission check with user and resource attributes in the request body
+ */
+export type HttpMethod = 'GET' | 'POST';
 
-/** The most recently created client. Keep the returned instance for concurrent sessions. */
+export interface PermitCheckSchema {
+  loggedInUser: string;
+  userAttributes: Record<string, any>;
+  backendUrl: string;
+  defaultAnswerIfNotExist: boolean;
+  state: PermitStateSchema;
+  check: (
+    action: string,
+    resource: string | ReBACResourceSchema,
+    userAttributes: Record<string, any>,
+    resourceAttributes?: Record<string, any>,
+  ) => boolean;
+  addKeyToState: (
+    action: string,
+    resource: string | ReBACResourceSchema,
+    resourceAttributes?: Record<string, any>,
+    userAttributes?: Record<string, any>,
+    method?: HttpMethod,
+  ) => Promise<void>;
+  loadLocalState: (
+    actionsResourcesList: ActionResourceSchema[],
+    method?: HttpMethod,
+  ) => Promise<void>;
+  getCaslJson: () => CaslPermissionSchema[];
+  loadLocalStateBulk: (actionsResourcesList: ActionResourceSchema[]) => Promise<void>;
+  reset: () => void;
+}
+
+export interface CaslPermissionSchema {
+  action: string;
+  subject: string;
+  inverted: boolean;
+}
+
+export interface PermitStateSchema {
+  [key: string]: boolean;
+}
+
+export interface ActionResourceSchema {
+  action: string;
+  resource: string | ReBACResourceSchema;
+  userAttributes?: Record<string, any>;
+  resourceAttributes?: Record<string, any>;
+}
+
+export interface ReBACResourceSchema {
+  type: string;
+  key: string;
+}
+
 export let permitState: PermitCheckSchema;
 export let permitCaslState: CaslPermissionSchema[] = [];
 
-function sortedAttributes(attributes: Attributes) {
-  return (
-    Object.keys(attributes)
-      // oxlint-disable-next-line unicorn/no-array-sort -- Fresh keys array, ES2022 target.
-      .sort()
-      .map((key) => [key, attributes[key]])
+export type PermitProps = {
+  /** The unique identifier of the logged-in user for permission checks */
+  loggedInUser: string;
+  /** Optional attributes associated with the user for ABAC policies */
+  userAttributes?: Record<string, any>;
+  /** The URL of your backend permission check endpoint */
+  backendUrl: string;
+  /** Default permission value when a check is not found in local state (default: false) */
+  defaultAnswerIfNotExist?: boolean;
+  /**
+   * Custom headers to include in permission check requests.
+   * @deprecated This option will be replaced by `axiosConfig.headers` in the next major version.
+   * For now, headers must still be provided via `customRequestHeaders`; `axiosConfig.headers` is
+   * currently ignored.
+   */
+  customRequestHeaders?: AxiosRequestHeaders;
+  /**
+   * Axios request configuration for advanced use cases like CORS credentials or timeouts.
+   * Note: any `axiosConfig.headers` you pass here will be overridden by `customRequestHeaders`.
+   * For now, configure headers via `customRequestHeaders`;
+   * in the next major version, headers will instead be read from `axiosConfig.headers`.
+   */
+  axiosConfig?: AxiosRequestConfig;
+};
+
+const getBulkPermissionFromBE = async (
+  url: string,
+  user: string,
+  payload: ActionResourceSchema[],
+  config: AxiosRequestConfig,
+): Promise<boolean[]> => {
+  const target = requestUrl(url, user);
+  const response = await axios.post(target, { resourcesAndActions: payload }, config);
+  if (!isSuccessfulStatus(response.status)) {
+    throw new Error(`Bulk permission request failed with HTTP ${response.status}`);
+  }
+  const decisions = response.data?.permittedList;
+  if (!isDecisionList(decisions) || decisions.length !== payload.length) {
+    throw new TypeError('Expected one boolean per permission in permittedList');
+  }
+  return decisions;
+};
+
+const generateStateKey = (
+  action: string,
+  resource: string | ReBACResourceSchema,
+  resourceAttributes: Record<string, any>,
+  userAttributes: Record<string, any>,
+): string => {
+  const userAttributeKey = `;userAttributes:${JSON.stringify(userAttributes)}`;
+  const resourceAttributeKey = resourceKeySuffix(resourceAttributes);
+
+  const resourceKey = typeof resource === 'string' ? resource : `${resource.type}:${resource.key}`;
+
+  return `user:${userAttributeKey};action:${keyPart(action)};resource:${keyPart(resourceKey)}${resourceAttributeKey}`;
+};
+
+function snapshot(
+  input: ActionResourceSchema,
+): Required<Pick<ActionResourceSchema, 'userAttributes' | 'resourceAttributes'>> {
+  // oxlint-disable-next-line unicorn/prefer-structured-clone -- Snapshot the JSON wire values.
+  return JSON.parse(
+    JSON.stringify({
+      userAttributes: input.userAttributes ?? {},
+      resourceAttributes: input.resourceAttributes ?? {},
+    }),
   );
 }
 
 /**
- * Create an independent frontend permission cache for a signed-in user.
+ * Initialize the Permit SDK for frontend permission checks.
  *
- * @param props - User, backend URL, and request options.
- * @returns A client that fetches decisions and reads them locally.
- * @throws TypeError when the user or backend URL is missing.
+ * @param props - Configuration options for the Permit SDK
+ * @param props.loggedInUser - The unique identifier of the logged-in user
+ * @param props.userAttributes - Optional attributes associated with the user for ABAC policies
+ * @param props.backendUrl - The URL of your backend permission check endpoint
+ * @param props.defaultAnswerIfNotExist - Default permission value when not found in state (default: false)
+ * @param props.customRequestHeaders - Custom headers for requests (deprecated: use axiosConfig.headers in next version)
+ * @param props.axiosConfig - Axios config for CORS credentials, timeouts, etc. (headers currently ignored)
+ * @returns The Permit state object with permission check methods.
+ *
+ * @example
+ * ```typescript
+ * const permit = Permit({
+ *   loggedInUser: 'user-123',
+ *   backendUrl: '/api/permit-check',
+ *   axiosConfig: { withCredentials: true, timeout: 10000 },
+ * });
+ *
+ * await permit.loadLocalStateBulk([
+ *   { action: 'read', resource: 'document' },
+ *   { action: 'write', resource: 'document' },
+ * ]);
+ *
+ * if (permit.check('read', 'document')) {
+ *   // User has permission
+ * }
+ * ```
  */
-export function Permit({
+export const Permit = ({
   loggedInUser,
   userAttributes = {},
   backendUrl,
   defaultAnswerIfNotExist = false,
   customRequestHeaders,
   axiosConfig,
-}: PermitProps): PermitCheckSchema {
-  if (!loggedInUser || typeof loggedInUser !== 'string') {
-    throw new TypeError('loggedInUser is required');
-  }
+}: PermitProps) => {
+  if (!loggedInUser) throw new Error('loggedInUser is required');
   if (!backendUrl || typeof backendUrl !== 'string') {
-    throw new TypeError('backendUrl is required');
+    throw new Error('backendUrl is required, put your backend check url here');
   }
 
-  const request = {
-    url: backendUrl,
-    user: loggedInUser,
-    config: requestConfig(customRequestHeaders, axiosConfig),
-    fallback: defaultAnswerIfNotExist,
-  };
-  let state: PermitStateSchema = {};
-  const rules: CaslPermissionSchema[] = [];
-  let initialized = false;
+  const config = requestConfig(customRequestHeaders, axiosConfig);
+  const rules: CaslPermissionSchema[] = permitState ? [] : permitCaslState;
+  const byKey = new Map<string, CaslPermissionSchema>();
+  const pending = new Map<string, Entry>();
+  let initialization: Promise<void> | undefined;
 
-  function permission({
-    action,
-    resource,
-    userAttributes: effectiveUser = userAttributes,
-    resourceAttributes = {},
-  }: ActionResourceSchema) {
-    return {
+  function prepare(input: ActionResourceSchema) {
+    const { action, resource } = input;
+    const subject = typeof resource === 'string' ? resource : `${resource.type}:${resource.key}`;
+    const attributes = snapshot(input);
+    const key = generateStateKey(
       action,
-      resource: resourceKey(resource),
-      userAttributes: effectiveUser,
-      resourceAttributes,
-    };
+      subject,
+      attributes.resourceAttributes,
+      input.userAttributes ? attributes.userAttributes : client.userAttributes,
+    );
+    return { key, check: { action, resource: subject, ...attributes } };
   }
 
-  function keyFor(check: ReturnType<typeof permission>) {
-    return JSON.stringify([
+  type Entry = ReturnType<typeof prepare>;
+
+  function remember(entry: Entry, allowed: boolean) {
+    const { key, check } = entry;
+    if (pending.get(key) !== entry) return;
+    pending.delete(key);
+    client.state[key] = allowed;
+    const previous = byKey.get(key);
+    if (previous) {
+      previous.inverted = !allowed;
+      return;
+    }
+    const rule = { action: check.action, subject: check.resource, inverted: !allowed };
+    byKey.set(key, rule);
+    rules.push(rule);
+  }
+
+  async function refresh(entry: Entry, method: HttpMethod) {
+    const { action, resource } = entry.check;
+    const url = requestUrl(
+      backendUrl,
       loggedInUser,
-      check.action,
-      check.resource,
-      sortedAttributes(check.userAttributes),
-      sortedAttributes(check.resourceAttributes),
-    ]);
+      method === 'POST' ? undefined : { action, resource },
+    );
+    let allowed: boolean;
+    try {
+      const response =
+        method === 'POST'
+          ? await axios.post(url, entry.check, config)
+          : await axios.get(url, config);
+      allowed = isSuccessfulStatus(response.status) && response.data?.permitted === true;
+    } catch (error) {
+      if ((error as { response?: { status?: number } })?.response?.status === 403) {
+        allowed = false;
+      } else {
+        console.error(
+          'Permission request failed. Check your connection and backend configuration.',
+        );
+        allowed = defaultAnswerIfNotExist;
+      }
+    }
+    remember(entry, allowed);
   }
 
-  async function load(checks: ActionResourceSchema[], method: HttpMethod | 'bulk') {
-    if (initialized || checks.length === 0) return;
-    initialized = true;
-    const current = state;
-    try {
-      if (method === 'bulk') {
-        const payload = checks.map((input) => permission(input));
-        const entries = payload.map((check) => ({ check, key: keyFor(check) }));
-        const response = await axios.post<{ permittedList: unknown }>(
-          requestUrl(backendUrl, loggedInUser),
-          { resourcesAndActions: payload },
-          request.config,
+  async function execute(checks: ActionResourceSchema[], method: HttpMethod | 'bulk') {
+    const current = client.state;
+    const entries = checks.map((input) => prepare(input));
+    if (current !== client.state) return;
+    for (const item of entries) pending.set(item.key, item);
+    if (method === 'bulk') {
+      try {
+        const decisions = await getBulkPermissionFromBE(
+          backendUrl,
+          loggedInUser,
+          entries.map((item) => item.check),
+          config,
         );
-        const decisions = response.data?.permittedList;
-        if (
-          !Array.isArray(decisions) ||
-          decisions.length !== payload.length ||
-          !decisions.every((decision) => typeof decision === 'boolean')
-        ) {
-          throw new TypeError('Expected one boolean per permission in permittedList');
-        }
-        if (current !== state) return;
-        entries.forEach(({ check, key }, index) => {
-          remember(check, key, decisions[index] === true);
-        });
-      } else {
-        for (const check of checks) {
-          if (current !== state) return;
-          await refresh(check, method);
+        entries.forEach((item, index) => remember(item, decisions[index] === true));
+      } finally {
+        for (const item of entries) {
+          if (pending.get(item.key) === item) pending.delete(item.key);
         }
       }
-    } catch (error) {
-      if (current === state) initialized = false;
-      throw error;
+      return;
+    }
+    for (const item of entries) {
+      if (pending.get(item.key) === item) await refresh(item, method);
     }
   }
 
-  function remember(check: ReturnType<typeof permission>, key: string, allowed: boolean) {
-    state[key] = allowed;
-    rules.push({ action: check.action, subject: check.resource, inverted: !allowed });
-  }
-
-  async function refresh(input: ActionResourceSchema, method: HttpMethod) {
-    const current = state;
-    const check = permission(input);
-    const key = keyFor(check);
-    const allowed = await fetchPermission(request, check, method);
-    if (current === state) remember(check, key, allowed);
+  function load(checks: ActionResourceSchema[], method: HttpMethod | 'bulk') {
+    if (initialization) return initialization;
+    if (checks.length === 0) return Promise.resolve();
+    // Register the load before any synchronous Axios adapter can call reset().
+    let start!: (request: Promise<void>) => void;
+    const current = new Promise<void>((resolve) => {
+      start = resolve;
+    }).catch((error: unknown) => {
+      if (initialization === current) initialization = undefined;
+      throw error;
+    });
+    initialization = current;
+    start(execute(checks, method));
+    return current;
   }
 
   const client: PermitCheckSchema = {
     loggedInUser,
     backendUrl,
     defaultAnswerIfNotExist,
+    state: {},
     userAttributes,
-    get state() {
-      return state;
-    },
-    check(action, resource, resourceAttributes = {}, effectiveUser = userAttributes) {
-      const check = permission({
+    check(action, resource, attributes, resourceAttributes) {
+      // Three arguments historically used resource attributes. Four follow the declaration.
+      const user = resourceAttributes === undefined ? client.userAttributes : attributes;
+      const key = generateStateKey(
         action,
         resource,
-        resourceAttributes,
-        userAttributes: effectiveUser,
-      });
-      return state[keyFor(check)] ?? defaultAnswerIfNotExist;
+        resourceAttributes ?? attributes ?? {},
+        user ?? {},
+      );
+      return client.state[key] ?? defaultAnswerIfNotExist;
     },
     addKeyToState(
       action,
       resource,
       resourceAttributes = {},
-      effectiveUser = userAttributes,
+      user = client.userAttributes,
       method = 'GET',
     ) {
-      return refresh(
-        { action, resource, resourceAttributes, userAttributes: effectiveUser },
-        method,
-      );
+      return execute([{ action, resource, resourceAttributes, userAttributes: user }], method);
     },
     loadLocalState: (checks, method = 'GET') => load(checks, method),
     loadLocalStateBulk: (checks) => load(checks, 'bulk'),
     getCaslJson: () => rules,
     reset() {
-      state = {};
+      client.state = {};
       rules.length = 0;
-      initialized = false;
+      byKey.clear();
+      pending.clear();
+      initialization = undefined;
     },
   };
-  permitState = client;
+
   permitCaslState = rules;
+  permitState = client;
   return client;
-}
+};

@@ -1,5 +1,12 @@
 # Release history
 
+## Unreleased · 1.x
+
+- Fix cross-session state and ignore stale responses after a reset or a newer check.
+- Validate decisions and encode identifiers while retaining CommonJS and the legacy helpers.
+- Update Axios within the 0.x line and use the Node SDK bulk API in the demo.
+- Align the package metadata with the Apache 2.0 repository license.
+
 ## [1.7.2](https://github.com/permitio/permit-fe-sdk/releases/tag/1.7.2)
 
 Single permission checks can use POST to send user and resource attributes.
