@@ -249,7 +249,7 @@ exit "$STATUS"
         text: 'The "scan" failed. <https://github.com/run|View the run>',
       });
       assert.equal(saved('config'), `url = "${webhook}"\n`);
-      assert.ok(!(saved('args') + step.stdout + step.stderr).includes(webhook));
+      assert.doesNotMatch(saved('args') + step.stdout + step.stderr, /planted/u);
     } finally {
       rmSync(out, { recursive: true, force: true });
     }
