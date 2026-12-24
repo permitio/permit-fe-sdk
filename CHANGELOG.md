@@ -1,11 +1,14 @@
 # Release history
 
-## Unreleased · 1.x
+## 1.7.3
 
-- Fix cross-session state and ignore stale responses after a reset or a newer check.
-- Validate decisions and encode identifiers while retaining CommonJS and the legacy helpers.
-- Update Axios within the 0.x line and use the Node SDK bulk API in the demo.
-- Align the package metadata with the Apache 2.0 repository license.
+This is the last planned 1.x patch. It keeps the existing browser API and CommonJS entry points.
+
+- Keep each client's permissions separate and ignore stale responses after a reset or a newer check.
+- Validate permission responses and encode identifiers in request URLs.
+- Keep the client and legacy service helpers loadable in Jest 27, 28 and 29.
+- Update Axios to 0.36.0 and use the Node.js SDK's `bulkCheck()` in the demo server.
+- Align the npm package metadata with the repository's Apache 2.0 license.
 
 ## [1.7.2](https://github.com/permitio/permit-fe-sdk/releases/tag/1.7.2)
 
