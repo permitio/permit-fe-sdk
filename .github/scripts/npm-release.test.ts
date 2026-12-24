@@ -139,8 +139,6 @@ test('the archive excludes fixtures and includes all declarations and runtime en
     'package/lib/types.js',
     'package/lib/index.d.ts',
     'package/lib/types.d.ts',
-    'package/lib/service.js',
-    'package/lib/service.d.ts',
     'package/lib/transport.js',
     'package/lib/transport.d.ts',
   ];
@@ -148,8 +146,8 @@ test('the archive excludes fixtures and includes all declarations and runtime en
   assert.throws(() => checkFiles(files.slice(1)));
   assert.throws(() => checkFiles([...files, 'package/LICENSE-APACHE']));
   assert.throws(() => checkFiles([...files, 'package/lib/test.js']));
-  assert.throws(() => checkFiles([...files.slice(1), 'package/lib/unknown.js']));
-  assert.throws(() => checkFiles([...files.slice(1), 'package/lib/unknown.d.ts']));
+  assert.throws(() => checkFiles([...files.slice(1), 'package/lib/service.js']));
+  assert.throws(() => checkFiles([...files.slice(1), 'package/lib/service.d.ts']));
   assert.throws(() => checkFiles([...files.slice(1), 'package/README.md']));
 });
 

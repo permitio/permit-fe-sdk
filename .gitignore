@@ -240,3 +240,5 @@ dist
 credentials*
 .pypirc
 .npmrc
+
+/examples/angular/generated/

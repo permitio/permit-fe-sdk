@@ -44,11 +44,7 @@
       "rules": {
         // These public live bindings expose the last client and its CASL rules.
         "import/no-mutable-exports": "off",
-        "init-declarations": "off",
-        // Keep both 1.x declaration shapes and their published documentation.
-        "typescript/consistent-type-definitions": "off",
-        "typescript/consistent-indexed-object-style": "off",
-        "max-lines": ["warn", { "max": 300, "skipBlankLines": true, "skipComments": true }]
+        "init-declarations": "off"
       }
     },
     {
