@@ -1,33 +1,32 @@
-# Permit.io frontend SDK
+# Permit.io Browser SDK for UI Permissions
 
-Use `permit-fe-sdk` to decide which controls to show in a web app. Fetch several permission
-decisions from your backend in one request, then read them synchronously as the UI renders.
+`permit-fe-sdk` helps JavaScript and TypeScript web apps decide which controls to show or
+enable for the signed-in user. For example, Alice can read the budget document but can't
+edit it. Your app can show her the document in read-only mode and hide the **Edit** button.
 
-**Enforce permissions on the server.** A user can change browser state and call an endpoint
-directly. Authenticate each request, derive the user and trusted attributes from the session,
-and check the action on the server before reading or changing protected data. Keep the Permit
-API key and the Policy Decision Point (PDP) behind that server.
+## How it works
 
-## Version
+1. **In the browser**, create a client with `Permit()` for the current session.
+   `loadLocalStateBulk()` asks your backend about several permissions in one request,
+   such as whether Alice can `read` and `edit` the resource `document:budget`.
+2. **On your server**, check each action and resource with Permit and return one boolean
+   per check. The Permit Node.js SDK (`permitio`) provides `bulkCheck()` for this step.
+3. **When rendering the UI**, call `check()` to read the answer from the browser client's
+   cache. You can call it on every render without making another network request.
 
-This branch describes the upcoming 2.x API. If you use 1.x, see the
-[migration guide][migration] before upgrading. Install the published package with
-`npm install permit-fe-sdk` and use the documentation for your installed version.
+**Enforce permissions on the server.** Anyone can call your API directly, even if you hide
+the button. Authenticate each request and check permission before reading or changing data.
+Keep your Permit API key and Policy Decision Point (PDP) on the server side.
+
+## Check whether to show the Edit button
+
+These examples use the upcoming **2.x API**. `npm install permit-fe-sdk` installs the latest
+published release. If you're using 1.x, see the [migration guide][migration] before upgrading.
 
 [migration]: https://github.com/permitio/permit-fe-sdk/blob/main/MIGRATION.md
 
-## Available demo apps
-
-Run the [React][react] or [Angular][angular] example with the local demo server.
-Both use CASL and clear permissions when switching users.
-
-[react]: https://github.com/permitio/permit-fe-sdk/tree/main/examples/react
-[angular]: https://github.com/permitio/permit-fe-sdk/tree/main/examples/angular
-
-## Show an edit button
-
-Give the SDK a signed-in user ID and a URL on your own backend. This example asks whether the
-user can read and edit the same document. Keep the button hidden until the request succeeds.
+Point `backendUrl` at your own permissions endpoint. Keep the button hidden until the
+server confirms that Alice can edit the document.
 
 ```ts
 import { Permit } from 'permit-fe-sdk';
@@ -44,11 +43,12 @@ await permissions.loadLocalStateBulk([
   { action: 'edit', resource: documentKey },
 ]);
 
-const canEdit = permissions.check('edit', documentKey, {});
+const canReadBudget = permissions.check('read', documentKey);
+const canEditBudget = permissions.check('edit', documentKey);
 ```
 
-With the sample response below, `canEdit` is `false`. If the bulk request fails, keep the controls
-hidden and handle the rejected promise in your application.
+With the response below, `canReadBudget` is `true` and `canEditBudget` is `false`. If the bulk
+request fails, keep the controls hidden and handle the rejected promise in your application.
 
 ## Implement the backend route
 
@@ -80,8 +80,8 @@ in the same order, even when some checks deny access.
 { "permittedList": [true, false] }
 ```
 
-The [demo server][demo] uses the Node SDK's `bulkCheck` for a batch, including
-a batch of one. It uses `check` for single checks. This demo trusts the user and attributes
+The [demo server][demo] uses the Node.js SDK's `bulkCheck()` for a batch, including
+a batch of one. It uses `check()` for single checks. This demo trusts the user and attributes
 from the browser for local experiments. In production, derive the user and tenant from the
 authenticated session and look up trusted attributes on the server.
 
@@ -137,6 +137,12 @@ a decision. If you set `userAttributes` on the client, you can omit the last arg
   attributes, so use `check` when attributes distinguish decisions for the same action and resource.
 
 ## Run locally
+
+Try the [React][react] or [Angular][angular] example with the local demo server.
+Both use CASL and clear permissions when switching users.
+
+[react]: https://github.com/permitio/permit-fe-sdk/tree/main/examples/react
+[angular]: https://github.com/permitio/permit-fe-sdk/tree/main/examples/angular
 
 From the repository root, use the Node version in `.nvmrc` and the pnpm version in `package.json`.
 The tests run offline once dependencies are installed.
