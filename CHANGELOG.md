@@ -10,8 +10,9 @@
   since the SDK now sends them.
 - Replace imports from `service` and `lib/service` with the `Permit` client. The package uses
   ESM and explicit exports. See the [migration guide](MIGRATION.md) for runtime requirements.
-- Pass resource attributes third and user attributes fourth to `check()`. POST requests
-  use the client's user attributes when a check omits them.
+- For four-argument `check()` calls from 1.7.4, swap the last two arguments. Resource attributes
+  now come third and user attributes fourth. POST requests use the client's user attributes
+  when a check omits them.
 
 ### Browser integration
 

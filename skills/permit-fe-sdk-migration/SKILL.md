@@ -26,8 +26,10 @@ exports in the application's bundler.
   The 2.x client requires an object such as `{ "permittedList": [true, false] }` with one
   boolean per check in request order.
 - Read with `check(action, resource, resourceAttributes, userAttributes)` on the same client.
-  Older types mislabeled the third argument. Pass matching attributes and use POST for
-  attribute checks. Remove code that builds state keys or persists the old cache.
+  Swap the last two arguments of four-argument `check` calls from 1.7.4. Keep the order for
+  three-argument calls and `addKeyToState`. Test a denial with distinct attribute maps to
+  catch cache misses. Use POST for attribute checks. Remove code that builds state keys or
+  persists the old cache.
 - Review client-level `userAttributes`. Unlike 1.7.2, both loaders now send those defaults
   on POST when a check omits them. Use a matching empty map on load and lookup to opt out.
   Pass JSON-serializable values. Check for big integers and circular references.

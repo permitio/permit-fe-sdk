@@ -64,10 +64,20 @@ use `addKeyToState` to refresh one decision. A rejected bulk load can be retried
 
 ## Review attributes and session state
 
-The 1.x declaration labeled the third argument of `check` as user attributes, while the
-implementation read resource attributes there. In 2.x pass resource attributes third and
-user attributes fourth, matching `addKeyToState`. Use POST for attribute checks. GET sends
-only the user, action and resource.
+**If you use four arguments in 1.7.4, swap the last two arguments of `check()`.**
+
+| Version | Lookup with a per-check user override |
+| --- | --- |
+| 1.7.4 | `client.check(action, resource, userAttributes, resourceAttributes)` |
+| 2.0.0 | `client.check(action, resource, resourceAttributes, userAttributes)` |
+
+Both arguments are objects, so TypeScript may accept the old order. A lookup with the wrong
+attributes can miss the cached decision and return `defaultAnswerIfNotExist`, even when it
+is `true`. Test a known denial with distinct user and resource attributes.
+
+For three-argument calls, keep resource attributes third. The 1.7.2 declaration mislabeled
+that argument as user attributes. The order for `addKeyToState()` stays the same. Use POST
+for attribute checks. GET sends only the user, action and resource.
 
 In 1.7.2 and 1.7.4, both load methods sent an empty user attribute map on POST when a check omitted
 `userAttributes`. In 2.x, both send the client's defaults in that case. Review which fields
