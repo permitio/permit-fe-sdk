@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   checkFiles,
   checkLicense,
+  publishArgs,
   publishIfMissing,
   releaseChannel,
   verifyPublished,
@@ -28,6 +29,12 @@ function registry(extra: Record<string, unknown> = {}, dates = {}): typeof fetch
       versions: { [latest]: { name, version: latest }, ...extra },
     });
 }
+
+test('npm publish takes a local tarball path instead of a GitHub repository shorthand', () => {
+  const [command, target] = publishArgs('latest');
+  assert.equal(command, 'publish');
+  assert.equal(target, './candidate/sdk.tgz');
+});
 
 test('only a confirmed new version can be published and retries read without writing', async () => {
   let writes = 0;

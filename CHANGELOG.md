@@ -10,9 +10,14 @@
 
 Read the [migration guide](MIGRATION.md) for the new imports, runtime and error behavior.
 
-## 1.7.3
+## 1.7.4
 
 This is the last planned 1.x patch. It keeps the existing browser API and CommonJS entry points.
+
+Version 1.7.3 was never published to npm. This release includes its SDK changes and fixes the
+publish command to use the local tarball. CI now checks that npm can read it before approval.
+
+### Changes since 1.7.2
 
 - Keep each client's permissions separate and ignore stale responses after a reset or a newer check.
 - Validate permission responses and encode identifiers in request URLs.
