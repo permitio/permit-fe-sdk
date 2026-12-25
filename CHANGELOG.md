@@ -1,14 +1,23 @@
 # Release history
 
-## Unreleased · 2.x
+## 2.0.0
 
-- Move request headers to `axiosConfig.headers` and remove the deprecated service helpers.
-- Deny failed checks even when the default for a missing decision is `true`.
-  Invalid bulk responses reject without granting partial results.
-- Isolate clients, preserve the latest refresh across overlapping requests and reset safely.
-- Match nested attributes by JSON value and encode query parameters once.
+### Breaking changes
 
-Read the [migration guide](MIGRATION.md) for the new imports, runtime and error behavior.
+- Failed checks deny access even when `defaultAnswerIfNotExist` is `true`. Only missing
+  decisions use that default. A failed bulk load rejects and denies the requested checks.
+- Move `customRequestHeaders` to `axiosConfig.headers`. Review any headers already there,
+  since the SDK now sends them.
+- Replace imports from `service` and `lib/service` with the `Permit` client. The package uses
+  ESM and explicit exports. See the [migration guide](MIGRATION.md) for runtime requirements.
+- Pass resource attributes third and user attributes fourth to `check()`. POST requests
+  use the client's user attributes when a check omits them.
+
+### Browser integration
+
+- Permission lookups match nested JSON objects regardless of property order.
+- The [React](examples/react) and [Angular](examples/angular) examples show how to refresh
+  CASL rules and clear permissions when users switch accounts.
 
 ## 1.7.4
 
