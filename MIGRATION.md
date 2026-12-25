@@ -1,12 +1,12 @@
 # Moving from 1.x to 2.x
 
-These instructions target the upcoming major version. Test the upgrade in your application
-before changing the version used in production. Keep your current lockfile for rollback.
+These steps cover upgrades from 1.7.2 and 1.7.4 to 2.0.0. Keep your current lockfile for
+rollback and test the upgrade in your application before deploying it.
 For agent-assisted upgrades, use the [migration skill](skills/permit-fe-sdk-migration/SKILL.md).
 
 ## Move headers into Axios
 
-In 1.7.2, the client reads headers from `customRequestHeaders`. For example, this configuration
+In 1.x, the client reads headers from `customRequestHeaders`. For example, this configuration
 adds a request ID and a timeout.
 
 ```ts
@@ -54,7 +54,7 @@ the request.
 | `getBulkPermissionFromBE` | `await client.loadLocalStateBulk(checks)`, then `check` per item     |
 | `generateStateKey`        | `client.check(action, resource, resourceAttributes, userAttributes)` |
 
-The 1.7.2 bulk helper returned the response body directly. If your route or `transformResponse`
+The 1.x bulk helper returned the response body directly. If your route or `transformResponse`
 returns a bare array such as `[true, false]`, change it to `{ "permittedList": [true, false] }`.
 Send one boolean per item in request order. The 2.x client rejects a bare array.
 
@@ -64,12 +64,22 @@ use `addKeyToState` to refresh one decision. A rejected bulk load can be retried
 
 ## Review attributes and session state
 
-The 1.7.2 declaration labeled the third argument of `check` as user attributes, while the
-implementation read resource attributes there. In 2.x pass resource attributes third and
-user attributes fourth, matching `addKeyToState`. Use POST for attribute checks. GET sends
-only the user, action and resource.
+**If you use four arguments in 1.7.4, swap the last two arguments of `check()`.**
 
-In 1.7.2, both load methods sent an empty user attribute map on POST when a check omitted
+| Version | Lookup with a per-check user override |
+| --- | --- |
+| 1.7.4 | `client.check(action, resource, userAttributes, resourceAttributes)` |
+| 2.0.0 | `client.check(action, resource, resourceAttributes, userAttributes)` |
+
+Both arguments are objects, so TypeScript may accept the old order. A lookup with the wrong
+attributes can miss the cached decision and return `defaultAnswerIfNotExist`, even when it
+is `true`. Test a known denial with distinct user and resource attributes.
+
+For three-argument calls, keep resource attributes third. The 1.7.2 declaration mislabeled
+that argument as user attributes. The order for `addKeyToState()` stays the same. Use POST
+for attribute checks. GET sends only the user, action and resource.
+
+In 1.7.2 and 1.7.4, both load methods sent an empty user attribute map on POST when a check omitted
 `userAttributes`. In 2.x, both send the client's defaults in that case. Review which fields
 will reach your backend. Per-check attributes replace the defaults. To send an empty map,
 set `userAttributes: {}` on the check and pass `{}` as the fourth argument of `check`.

@@ -20,8 +20,8 @@ Keep your Permit API key and Policy Decision Point (PDP) on the server side.
 
 ## Check whether to show the Edit button
 
-These examples use the upcoming **2.x API**. `npm install permit-fe-sdk` installs the latest
-published release. If you're using 1.x, see the [migration guide][migration] before upgrading.
+Install the 2.x SDK with `npm install permit-fe-sdk@2`. If you're using 1.x, read the
+[migration guide][migration] before upgrading.
 
 [migration]: https://github.com/permitio/permit-fe-sdk/blob/main/MIGRATION.md
 
