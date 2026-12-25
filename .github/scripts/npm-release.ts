@@ -206,7 +206,7 @@ export function checkFiles(files: string[]): void {
     'package/LICENSE',
     'package/README.md',
     'package/package.json',
-    ...['index', 'types', 'transport', 'service'].flatMap((file) => [
+    ...['index', 'types', 'transport'].flatMap((file) => [
       `package/lib/${file}.js`,
       `package/lib/${file}.d.ts`,
     ]),

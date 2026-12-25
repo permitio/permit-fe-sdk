@@ -1,9 +1,9 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "Preserve",
-    "moduleResolution": "Bundler",
-    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -18,10 +18,8 @@
     "noUnusedParameters": true,
     "paths": {
       "permit-fe-sdk": ["./src/index.ts"],
-      "permit-fe-sdk/lib/*": ["./src/*.ts"],
-      "#transport": ["./src/transport.ts"],
-      "#client": ["./src/index.ts"]
+      "permit-fe-sdk/lib/*.js": ["./src/*.ts"]
     }
   },
-  "include": ["src", "demo_server", "vitest.config.mts"]
+  "include": ["src", "demo_server", "vitest.config.ts"]
 }

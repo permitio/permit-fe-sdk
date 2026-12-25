@@ -1,35 +1,30 @@
-import { type ActionResourceSchema, Permit, type PermitCheckSchema } from 'permit-fe-sdk';
 import {
-  generateStateKey,
-  getBulkPermissionFromBE,
-  getPermissionFromBE,
-} from 'permit-fe-sdk/lib/service';
+  type ActionResourceSchema,
+  type CaslPermissionSchema,
+  Permit,
+  type PermitCheckSchema,
+  type PermitProps,
+} from 'permit-fe-sdk';
+import { resourceKey } from 'permit-fe-sdk/lib/transport.js';
+import type { Resource } from 'permit-fe-sdk/lib/types';
 
-declare module 'permit-fe-sdk' {
-  interface PermitStateSchema {
-    example?: boolean;
-  }
-}
-
-const client: PermitCheckSchema = Permit({
+const options: PermitProps = {
   loggedInUser: 'alice',
   backendUrl: '/permissions',
-  customRequestHeaders: { 'X-Request-ID': 'demo' },
-  axiosConfig: { withCredentials: true },
-});
-const check: ActionResourceSchema = { action: 'read', resource: { type: 'document', key: 'one' } };
+  axiosConfig: { headers: { 'X-Request-ID': 'demo' }, withCredentials: true },
+};
+const client: PermitCheckSchema = Permit(options);
+const resource: Resource = { type: 'document', key: 'one' };
+const check: ActionResourceSchema = { action: 'read', resource };
 await client.loadLocalState([check], 'POST');
-const allowed: boolean = client.check(check.action, check.resource, {});
-if (allowed) client.reset();
+const allowed: boolean = client.check(check.action, resourceKey(resource));
+if (allowed) await client.addKeyToState('edit', resource);
+client.reset();
+await client.loadLocalStateBulk([check]);
+const rules: CaslPermissionSchema[] = client.getCaslJson();
+if (rules.length > 0) client.reset();
 
-const key: string = generateStateKey(check.action, check.resource);
-const decision: boolean = await getPermissionFromBE(
-  '/permissions',
-  'alice',
-  check.action,
-  check.resource,
-  false,
-);
-const batch: boolean[] = await getBulkPermissionFromBE('/permissions', 'alice', [check]);
-client.state[key] = decision && batch[0] === true;
-client.state.example = allowed;
+// @ts-expect-error Headers are only accepted via axiosConfig.headers.
+Permit({ ...options, customRequestHeaders: {} });
+// @ts-expect-error The deprecated service helpers are no longer exported.
+await import('permit-fe-sdk/service');

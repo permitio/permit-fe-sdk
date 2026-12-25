@@ -4,11 +4,7 @@
     "declaration": true,
     "outDir": "lib",
     "rootDir": "src",
-    "types": [],
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "target": "ES2015",
-    "verbatimModuleSyntax": false
+    "types": []
   },
   "include": ["src/*.ts"],
   "exclude": ["src/**/*.test.ts"]

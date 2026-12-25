@@ -26,29 +26,20 @@ jq -e --slurpfile sdk sbom.cdx.json '
 node --input-type=module -e '
   import { Permit } from "permit-fe-sdk";
   import assert from "node:assert/strict";
-  import { cpSync, mkdtempSync } from "node:fs";
   import { createRequire } from "node:module";
-  import { dirname, join } from "node:path";
   const require = createRequire(import.meta.url);
   assert.equal(typeof Permit, "function");
   assert.equal(require("permit-fe-sdk").Permit, Permit);
-  const sdk = require("permit-fe-sdk");
-  for (const entry of ["lib", "lib/", "lib/index", "lib/index.js"]) {
-    assert.equal(require("permit-fe-sdk/" + entry), sdk);
-  }
-  assert.equal(require("permit-fe-sdk/package"), require("permit-fe-sdk/package.json"));
-  for (const entry of ["index", "types", "transport", "service"]) {
+  for (const entry of ["index", "types", "transport"]) {
     const path = "permit-fe-sdk/lib/" + entry;
-    assert.equal((await import(path + ".js")).default, require(path));
+    const loaded = await import(path);
+    assert.equal(await import(path + ".js"), loaded);
     assert.equal(require(path + ".js"), require(path));
   }
-  assert.equal(typeof require("permit-fe-sdk/lib/service").generateStateKey, "function");
-
-  // Jest 27 and 28 cannot resolve package imports. Load both entries without the manifest
-  // next to the installed SDK so they still resolve the same dependencies.
-  const root = dirname(require.resolve("permit-fe-sdk/package.json"));
-  const legacy = mkdtempSync(join(dirname(root), "legacy-"));
-  cpSync(join(root, "lib"), legacy, { recursive: true });
-  assert.equal(typeof require(legacy).Permit, "function");
-  assert.equal(typeof require(join(legacy, "service")).getBulkPermissionFromBE, "function");
+  for (const removed of ["service", "service.js", "lib/service", "lib/service.js"]) {
+    const path = "permit-fe-sdk/" + removed;
+    const expected = { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" };
+    await assert.rejects(import(path), expected);
+    assert.throws(() => require(path), expected);
+  }
 '

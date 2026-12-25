@@ -1,7 +1,6 @@
 packages:
   - demo_server
-# Keep the demo's optional debug peer out of the standalone 1.x SDK inventory.
-dedupePeerDependents: false
+  - examples
 engineStrict: true
 ignoreScripts: true
 minimumReleaseAge: 10080

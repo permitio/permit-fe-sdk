@@ -1,5 +1,15 @@
 # Release history
 
+## Unreleased · 2.x
+
+- Move request headers to `axiosConfig.headers` and remove the deprecated service helpers.
+- Deny failed checks even when the default for a missing decision is `true`.
+  Invalid bulk responses reject without granting partial results.
+- Isolate clients, preserve the latest refresh across overlapping requests and reset safely.
+- Match nested attributes by JSON value and encode query parameters once.
+
+Read the [migration guide](MIGRATION.md) for the new imports, runtime and error behavior.
+
 ## 1.7.4
 
 This is the last planned 1.x patch. It keeps the existing browser API and CommonJS entry points.

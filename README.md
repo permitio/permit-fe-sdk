@@ -1,50 +1,58 @@
-# Permit.io frontend SDK 1.x
+# Permit.io Browser SDK for UI Permissions
 
-Use `permit-fe-sdk` to fetch permissions from your backend and decide which controls to
-show in your app. Install the 1.x package with `npm install permit-fe-sdk@1` or
-`yarn add permit-fe-sdk@1`.
+`permit-fe-sdk` helps JavaScript and TypeScript web apps decide which controls to show or
+enable for the signed-in user. For example, Alice can read the budget document but can't
+edit it. Your app can show her the document in read-only mode and hide the **Edit** button.
 
-**Enforce permissions on the server.** Authenticate each request, derive the user and tenant
-from the session, and look up trusted attributes on the server. Check permission before reading
-or modifying protected data. Keep your Permit API key and Policy Decision Point (PDP) on the
-server. A caller can change browser state or send a request directly.
+## How it works
 
-## Load and read permissions
+1. **In the browser**, create a client with `Permit()` for the current session.
+   `loadLocalStateBulk()` asks your backend about several permissions in one request,
+   such as whether Alice can `read` and `edit` the resource `document:budget`.
+2. **On your server**, check each action and resource with Permit and return one boolean
+   per check. The Permit Node.js SDK (`permitio`) provides `bulkCheck()` for this step.
+3. **When rendering the UI**, call `check()` to read the answer from the browser client's
+   cache. You can call it on every render without making another network request.
 
-Create one client per signed-in session. Give it the user ID from your authentication provider
-and the URL of your backend route. Pass identifiers as plain strings without URL encoding.
+**Enforce permissions on the server.** Anyone can call your API directly, even if you hide
+the button. Authenticate each request and check permission before reading or changing data.
+Keep your Permit API key and Policy Decision Point (PDP) on the server side.
+
+## Check whether to show the Edit button
+
+These examples use the upcoming **2.x API**. `npm install permit-fe-sdk` installs the latest
+published release. If you're using 1.x, see the [migration guide][migration] before upgrading.
+
+[migration]: https://github.com/permitio/permit-fe-sdk/blob/main/MIGRATION.md
+
+Point `backendUrl` at your own permissions endpoint. Keep the button hidden until the
+server confirms that Alice can edit the document.
 
 ```ts
 import { Permit } from 'permit-fe-sdk';
 
-const client = Permit({
+const permissions = Permit({
   loggedInUser: 'alice',
   backendUrl: '/api/permissions',
-  customRequestHeaders: { 'X-Request-ID': 'demo' },
-  axiosConfig: { timeout: 5000 },
+  axiosConfig: { timeout: 5000, headers: { 'X-Request-ID': 'demo' } },
 });
 
 const documentKey = 'document:budget';
-await client.loadLocalStateBulk([
+await permissions.loadLocalStateBulk([
   { action: 'read', resource: documentKey },
   { action: 'edit', resource: documentKey },
 ]);
 
-const canEdit = client.check('edit', documentKey, {});
+const canReadBudget = permissions.check('read', documentKey);
+const canEditBudget = permissions.check('edit', documentKey);
 ```
 
-The load methods populate the client and return `Promise<void>`. Await the initial load before
-calling `check`, which reads the cache synchronously. Use `addKeyToState` to refresh one decision.
-After a successful load, call `reset()` before loading a new list.
-
-On sign-out, reset the client and clear any UI state derived from it. Create a new client when
-the user changes. The module exports `permitState` and `permitCaslState` refer to the latest
-client and its rules. A destructured CommonJS import can retain an earlier value. Use the
-returned client and its `getCaslJson()` method throughout the session.
+With the response below, `canReadBudget` is `true` and `canEditBudget` is `false`. If the bulk
+request fails, keep the controls hidden and handle the rejected promise in your application.
 
 ## Implement the backend route
 
-The example above sends `POST /api/permissions?user=alice` with this JSON body.
+The example sends `POST /api/permissions?user=alice` with this JSON body.
 
 ```json
 {
@@ -65,140 +73,99 @@ The example above sends `POST /api/permissions?user=alice` with this JSON body.
 }
 ```
 
-Return one boolean per item in request order. This response allows reading the document and
-makes `canEdit` false.
+Check each action against the authenticated user's permissions. Return one boolean per item,
+in the same order, even when some checks deny access.
 
 ```json
 { "permittedList": [true, false] }
 ```
 
-A failed bulk request or a malformed decision list rejects the promise. Keep affected controls
-hidden while loading and on failure. You can retry a failed bulk load.
+The [demo server][demo] uses the Node.js SDK's `bulkCheck()` for a batch, including
+a batch of one. It uses `check()` for single checks. This demo trusts the user and attributes
+from the browser for local experiments. In production, derive the user and tenant from the
+authenticated session and look up trusted attributes on the server.
 
-For individual checks, return `{ "permitted": true }` when the action is allowed and
-`{ "permitted": false }` when it is denied. The demo returns HTTP 403 for a single denial.
+[demo]: https://github.com/permitio/permit-fe-sdk/blob/main/demo_server/app.ts
 
-- `loadLocalState(checks)` sends a GET for each check, such as
-  `GET /api/permissions?user=alice&action=read&resource=document:budget`.
-  GET omits both attribute maps.
-- `loadLocalState(checks, 'POST')` sends one POST per check to
-  `/api/permissions?user=alice`. The body is one object from the array above, without the
-  `resourcesAndActions` wrapper.
+| Method                           | Backend request                          | JSON response                 |
+| -------------------------------- | ---------------------------------------- | ----------------------------- |
+| `loadLocalStateBulk(checks)`     | One POST for all checks                  | `{ "permittedList": [true] }` |
+| `loadLocalState(checks)`         | GET with `user`, `action` and `resource` | `{ "permitted": true }`       |
+| `loadLocalState(checks, 'POST')` | POST per check with attributes           | `{ "permitted": true }`       |
 
-A missing decision defaults to `false`. Keep `defaultAnswerIfNotExist` at this value. In 1.x
-the fallback can also apply to a failed single request, such as a network timeout.
+The SDK caches a grant only for an explicit `true` in a successful HTTP response. Single checks
+cache a denial for network failures, HTTP errors and malformed replies. A valid batch can mix
+grants and denials. A failed bulk load rejects and denies the requested checks. Even one
+missing or malformed decision invalidates the entire batch. Handle the rejection and retry
+if appropriate. The error may include `error.response.status`.
+
+`defaultAnswerIfNotExist` applies only to a missing cache entry and defaults to `false`.
+Keep that default to hide controls until a decision arrives. Use `axiosConfig.headers` for
+custom headers. For cross-origin session cookies, use `axiosConfig.withCredentials` with a
+trusted backend and configure its CORS policy accordingly.
 
 ## Use attributes and resource instances
 
-For role-based checks (RBAC), supply the action and resource type. For relationship-based
-checks (ReBAC), specify the instance. The string `document:budget` and the object
-`{ type: 'document', key: 'budget' }` identify the same document.
-
-For attribute-based checks (ABAC), use POST. Supply `userAttributes` on each item that needs
-them. Neither load method copies those attributes from the `Permit()` options into the request.
-This example uses a fresh client to load all three kinds of checks.
+A resource can be a type like `document` or a specific instance such as `document:budget`.
+The object `{ type: 'document', key: 'budget' }` identifies the same instance.
+For policies that use attributes, use POST. GET omits both attribute maps. Pass JSON-serializable
+attributes. A `bigint` value or a circular reference can prevent the entire batch from loading.
 
 ```ts
-const permissions = Permit({ loggedInUser: 'alice', backendUrl: '/api/permissions' });
 const resource = { type: 'document', key: 'budget' };
-const userAttributes = { department: 'finance' };
-const resourceAttributes = { classification: 'internal' };
+const attributes = { classification: 'internal' };
+const user = { department: 'finance' };
 
-await permissions.loadLocalStateBulk([
-  { action: 'create', resource: 'document' },
-  { action: 'read', resource },
-  { action: 'edit', resource, userAttributes, resourceAttributes },
-]);
-
-const canCreate = permissions.check('create', 'document', {});
-const canRead = permissions.check('read', 'document:budget', {});
-const canEditBudget = permissions.check('edit', resource, userAttributes, resourceAttributes);
+await permissions.addKeyToState('read', resource, attributes, user, 'POST');
+const canRead = permissions.check('read', resource, attributes, user);
 ```
 
-The three-argument form is `check(action, resource, resourceAttributes)`. For a per-item
-user override, use `check(action, resource, userAttributes, resourceAttributes)` with the
-same attribute maps as the original check. Use `{}` for an empty map.
+Each client stores its own decisions. Pass the same resource and user attributes when reading
+a decision. If you set `userAttributes` on the client, you can omit the last argument of
+`check` unless the individual check overrides those attributes.
 
-In 1.x, `addKeyToState` takes resource attributes first, then user attributes. To refresh the
-last decision and read it again, use the following calls.
+- Initialize with one nonempty load. Overlapping loads wait for that same request and ignore
+  their own lists. After success, use `reset()` before loading a new list.
+- Use `addKeyToState` to fetch or refresh a decision. For the same user, resource, action and
+  attributes, the most recently started request wins, even if an older one finishes later.
+- Keep the client returned by `Permit()` for one session. Treat its configuration as a snapshot.
+  Reset on sign-out and create a fresh client when the user or credentials change. The exported
+  `permitState` refers to the most recently created client.
+- For [CASL](https://casl.js.org/), `permissions.getCaslJson()` returns a live array of rules
+  with `action`, `subject` and `inverted`. The SDK owns this array. Copy the rules before editing
+  or sorting them. Refresh your CASL ability after a load, a refresh or a reset. Rules omit
+  attributes, so use `check` when attributes distinguish decisions for the same action and resource.
 
-```ts
-await permissions.addKeyToState('edit', resource, resourceAttributes, userAttributes, 'POST');
-const updated = permissions.check('edit', resource, userAttributes, resourceAttributes);
+## Run locally
+
+Try the [React][react] or [Angular][angular] example with the local demo server.
+Both use CASL and clear permissions when switching users.
+
+[react]: https://github.com/permitio/permit-fe-sdk/tree/main/examples/react
+[angular]: https://github.com/permitio/permit-fe-sdk/tree/main/examples/angular
+
+From the repository root, use the Node version in `.nvmrc` and the pnpm version in `package.json`.
+The tests run offline once dependencies are installed.
+
+```sh
+pnpm audit --audit-level=moderate
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm test
+pnpm build
 ```
 
-## Use CASL in React
+For a live demo, supply `PERMIT_API_KEY` through the server environment using a test project.
+Start the server with `pnpm --dir demo_server server` and point `backendUrl` at
+`http://127.0.0.1:4000/`. The demo uses the cloud PDP by default. To use your own, set
+`PERMIT_PDP_URL`. The allowed frontend origin defaults to `http://localhost:3000`.
+Set `DEMO_ORIGIN` to a single origin with no path if your frontend runs elsewhere.
 
-If your app uses [CASL](https://casl.js.org/), build an ability from the current client's
-rules. CASL rules contain `action`, `subject` and `inverted`. They omit attributes, so use
-`check` when attributes distinguish decisions for the same action and subject.
+See the [Permit documentation](https://docs.permit.io/), [contributor guide][contributing],
+[release history][changelog] and [security policy][security].
 
-This example mounts a fresh component when the user ID changes. Cleanup discards pending
-results, and the button stays hidden until the backend grants the current user permission.
-
-```jsx
-import { useEffect, useState } from 'react';
-import { Ability } from '@casl/ability';
-import { Permit } from 'permit-fe-sdk';
-
-export function DocumentActions({ userId }) {
-  return userId ? <EditButton key={userId} userId={userId} /> : null;
-}
-
-function EditButton({ userId }) {
-  const [ability, setAbility] = useState(null);
-
-  useEffect(() => {
-    const client = Permit({ loggedInUser: userId, backendUrl: '/api/permissions' });
-    let active = true;
-    client.loadLocalStateBulk([{ action: 'edit', resource: 'document:budget' }])
-      .then(() => {
-        if (active) setAbility(new Ability(client.getCaslJson()));
-      })
-      .catch(() => {
-        if (active) setAbility(null);
-      });
-
-    return () => {
-      active = false;
-      client.reset();
-    };
-  }, [userId]);
-
-  return ability?.can('edit', 'document:budget') ? <button>Edit</button> : null;
-}
-```
-
-## Run the local demo
-
-Use a test project and set `PERMIT_API_KEY` in the server environment. Follow the
-[setup instructions](CONTRIBUTING.md) and run `pnpm --dir demo_server server` from the repo root.
-Set the browser client's `backendUrl` to `http://127.0.0.1:4000/`.
-
-The demo accepts user IDs and attributes from the browser for local experiments.
-It uses the cloud PDP by default. Set `PERMIT_PDP_URL` to use your own PDP.
-The allowed frontend origin defaults to `http://localhost:3000`. If needed, set
-`DEMO_ORIGIN` to a single HTTP or HTTPS origin without a path or trailing slash.
-
-## 1.x compatibility notes
-
-- For custom headers, use `customRequestHeaders` as shown above. This option is deprecated,
-  but 1.x ignores `axiosConfig.headers`. Use `axiosConfig` for timeouts and other Axios
-  settings. For cross-origin session cookies, set `withCredentials: true` there and configure
-  your trusted backend to allow credentialed requests from your frontend origin.
-- The deprecated helpers are available from `permit-fe-sdk/lib/service`.
-  `getBulkPermissionFromBE` returns the original response body. Its declared format is a
-  boolean array. A backend that already sends a `permittedList` object keeps that shape.
-  When switching to
-  `client.loadLocalStateBulk`, update the backend to return `{ "permittedList": [true] }`
-  for a batch of one. For single requests use `client.addKeyToState` in place of
-  `getPermissionFromBE`. Read decisions with `client.check` instead of constructing cache
-  keys with `generateStateKey`.
-
-Ask questions in the
-[Permit community][community].
-
-[community]: https://permit-io.slack.com/join/shared_invite/zt-nz6yjgnp-RlP9rtOPwO0n0aH_vLbmBQ
+[contributing]: https://github.com/permitio/permit-fe-sdk/blob/main/CONTRIBUTING.md
+[changelog]: https://github.com/permitio/permit-fe-sdk/blob/main/CHANGELOG.md
+[security]: https://github.com/permitio/permit-fe-sdk/blob/main/SECURITY.md
 
 ## License
 

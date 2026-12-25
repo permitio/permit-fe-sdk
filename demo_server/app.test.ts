@@ -71,7 +71,7 @@ describe('demo backend', () => {
     const resource = { type: 'document', key: 'q3:π#draft&final' };
     decide.mockReturnValueOnce({ allow: true }).mockReturnValueOnce({ allow: false });
     await client.addKeyToState('view', resource);
-    expect(client.check('view', resource, {})).toBe(true);
+    expect(client.check('view', resource)).toBe(true);
     await client.addKeyToState('edit', resource, { private: true }, undefined, 'POST');
     expect(client.check('edit', resource, { private: true })).toBe(false);
     expect(decide.mock.calls).toEqual([
@@ -109,7 +109,7 @@ describe('demo backend', () => {
     const resource = { type: 'document', key: 'row:5' };
     decide.mockReturnValueOnce({ allow: [{ allow: true }, { allow: false }] });
     await client.loadLocalStateBulk([
-      { action: 'view', resource, userAttributes, resourceAttributes },
+      { action: 'view', resource, resourceAttributes },
       { action: 'create', resource: 'document', userAttributes: { role: 'guest' } },
     ]);
     expect(decide.mock.calls).toEqual([
@@ -132,7 +132,7 @@ describe('demo backend', () => {
       ],
     ]);
     expect(client.check('view', resource, resourceAttributes)).toBe(true);
-    expect(client.check('create', 'document', { role: 'guest' }, {})).toBe(false);
+    expect(client.check('create', 'document', {}, { role: 'guest' })).toBe(false);
     expect(client.getCaslJson()).toEqual([
       { action: 'view', subject: 'document:row:5', inverted: false },
       { action: 'create', subject: 'document', inverted: true },
