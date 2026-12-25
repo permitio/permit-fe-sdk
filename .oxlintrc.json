@@ -65,7 +65,7 @@
     {
       "files": ["demo_server/**/*.ts"],
       "rules": {
-        // The demo is Node-only. Browser SDK sources still reject Node built-ins.
+        // The demo is Node-only. The SDK's sources still reject Node built-ins.
         "import/no-nodejs-modules": "off"
       }
     }

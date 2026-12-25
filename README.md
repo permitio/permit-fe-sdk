@@ -1,4 +1,4 @@
-# Permit.io Browser SDK for UI Permissions
+# Permit.io UI Permissions SDK
 
 `permit-fe-sdk` helps JavaScript and TypeScript web apps decide which controls to show or
 enable for the signed-in user. For example, Alice can read the budget document but can't
@@ -17,6 +17,21 @@ edit it. Your app can show her the document in read-only mode and hide the **Edi
 **Enforce permissions on the server.** Anyone can call your API directly, even if you hide
 the button. Authenticate each request and check permission before reading or changing data.
 Keep your Permit API key and Policy Decision Point (PDP) on the server side.
+
+## Which package do I need?
+
+| Package | Use it to | Runs in |
+| --- | --- | --- |
+| `permit-fe-sdk`, the UI Permissions SDK | Show or hide parts of your own UI by the user's permissions | The browser |
+| [`@permitio/permit-js`][elements-sdk], the Elements SDK | Log users in to Permit Elements and show an Element in your page | The browser |
+| [`permitio`][node-sdk], the Node.js SDK | Check permissions, sync users and create the Elements login on your server | Node.js |
+
+`permitio` needs a Permit API key, so never load it in a page. For other server languages, see
+the [SDK overview][sdks].
+
+[elements-sdk]: https://www.npmjs.com/package/@permitio/permit-js
+[node-sdk]: https://www.npmjs.com/package/permitio
+[sdks]: https://docs.permit.io/sdk/sdks-overview/
 
 ## Check whether to show the Edit button
 
