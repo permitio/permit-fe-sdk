@@ -8,7 +8,8 @@ import { promisify } from 'node:util';
 
 const name = 'permit-fe-sdk';
 const registry = 'https://registry.npmjs.org';
-const archivePath = 'candidate/sdk.tgz';
+// npm interprets a bare owner/name argument as a GitHub repository.
+const archivePath = './candidate/sdk.tgz';
 const sbomPath = 'candidate/sbom.cdx.json';
 const run = promisify(execFile);
 
@@ -48,6 +49,22 @@ function newerStable(version: string, latest: string): boolean {
   if (nextMajor !== major) return Number(nextMajor) > Number(major);
   if (nextMinor !== minor) return Number(nextMinor) > Number(minor);
   return Number(nextPatch) > Number(patch);
+}
+
+/** Build the npm command for the same local tarball validated by the candidate job. */
+export function publishArgs(channel: string): string[] {
+  return [
+    'publish',
+    archivePath,
+    '--ignore-scripts',
+    '--access',
+    'public',
+    '--tag',
+    channel,
+    '--registry',
+    registry,
+    '--provenance',
+  ];
 }
 
 /** Refuse to overwrite an existing version or roll back the latest stable channel. */
@@ -231,6 +248,10 @@ if (import.meta.main) {
     if (process.env['GITHUB_EVENT_NAME'] === 'release') {
       releaseChannel(tag, version, process.env['RELEASE_PRERELEASE'] === 'true');
     }
+    // Exercise npm's package spec parser on the same archive before production approval.
+    await run('npm', ['pack', archivePath, '--dry-run', '--offline', '--ignore-scripts'], {
+      env: { ...process.env, GIT_ALLOW_PROTOCOL: 'file' },
+    });
     output('version', version);
     output('sha256', sha256);
     output('sbom', sbom);
@@ -241,18 +262,7 @@ if (import.meta.main) {
     const channel = releaseChannel(tag, version, process.env['RELEASE_PRERELEASE'] === 'true');
     if (command === 'publish') {
       await publishIfMissing(version, archive, async () => {
-        await run('npm', [
-          'publish',
-          archivePath,
-          '--ignore-scripts',
-          '--access',
-          'public',
-          '--tag',
-          channel,
-          '--registry',
-          registry,
-          '--provenance',
-        ]);
+        await run('npm', publishArgs(channel));
       });
       output('channel', channel);
     } else if (command === 'verify') {
