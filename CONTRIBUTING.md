@@ -1,4 +1,4 @@
-# Contributing to the Permit.io frontend SDK
+# Contributing to the Permit.io UI Permissions SDK
 
 Use a feature branch and open a pull request against `main`. Follow the
 [code of conduct](CODE_OF_CONDUCT.md). For security issues, use the

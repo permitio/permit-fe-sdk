@@ -54,4 +54,4 @@ const declarations = ['index', 'types', 'transport'].map((entry) => {
   const path = entry === 'index' ? 'permit-fe-sdk' : `permit-fe-sdk/lib/${entry}`;
   return [`## \`${path}\``, '', '```ts', source, '```'].join('\n');
 });
-writeFileSync('lib/API.md', ['# Frontend SDK API', ...declarations].join('\n\n') + '\n');
+writeFileSync('lib/API.md', ['# UI Permissions SDK API', ...declarations].join('\n\n') + '\n');
