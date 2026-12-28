@@ -262,7 +262,7 @@ importers:
     devDependencies:
       '@angular/compiler-cli':
         specifier: 21.2.27
-        version: 21.2.27(@angular/compiler@21.2.27)(typescript@6.0.3)
+        version: 21.2.27(@angular/compiler@21.2.27)(typescript@7.0.2)
       '@babel/core':
         specifier: 7.29.7
         version: 7.29.7
@@ -273,8 +273,8 @@ importers:
         specifier: 19.3.0
         version: 19.3.0(@types/react@19.3.4)
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.0.2
+        version: 7.0.2
       vite:
         specifier: 8.4.4
         version: 8.4.4(@types/node@26.6.12)(yaml@2.9.1)
@@ -1796,11 +1796,6 @@ packages:
     resolution: {integrity: sha512-faYHw0anBbc/kWF3zFTEnxSFOAGUX9GFbOBthvDdLsIlEoWOFOtS0zgCiQYwIskL9iGXZL3kAXD8OoZ4GmMATA==}
     engines: {node: '>= 18'}
 
-  typescript@6.0.3:
-    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
-    engines: {node: '>=14.17'}
-    hasBin: true
-
   typescript@7.0.2:
     resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
     engines: {node: '>=16.20.0'}
@@ -1947,7 +1942,7 @@ snapshots:
       rxjs: 7.8.2
       tslib: 2.9.1
 
-  '@angular/compiler-cli@21.2.27(@angular/compiler@21.2.27)(typescript@6.0.3)':
+  '@angular/compiler-cli@21.2.27(@angular/compiler@21.2.27)(typescript@7.0.2)':
     dependencies:
       '@angular/compiler': 21.2.27
       '@babel/core': 7.29.7
@@ -1959,7 +1954,7 @@ snapshots:
       tslib: 2.9.1
       yargs: 18.2.1
     optionalDependencies:
-      typescript: 6.0.3
+      typescript: 7.0.2
     transitivePeerDependencies:
       - supports-color
 
@@ -3234,8 +3229,6 @@ snapshots:
       content-type: 2.1.0
       media-typer: 1.1.1
       mime-types: 3.0.2
-
-  typescript@6.0.3: {}
 
   typescript@7.0.2:
     optionalDependencies:
