@@ -239,11 +239,11 @@ importers:
         specifier: 21.2.27
         version: 21.2.27
       '@angular/core':
-        specifier: 21.2.27
-        version: 21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)
+        specifier: 22.3.3
+        version: 22.3.3(@angular/compiler@21.2.27)(rxjs@7.8.2)
       '@angular/platform-browser':
         specifier: 21.2.27
-        version: 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))
+        version: 21.2.27(@angular/common@21.2.27(@angular/core@22.3.3(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@21.2.27)(rxjs@7.8.2))
       '@casl/ability':
         specifier: 7.1.4
         version: 7.1.4
@@ -303,11 +303,11 @@ packages:
     resolution: {integrity: sha512-AfKAhErJLk/MF6e0bIehj2xu1r5rQ2K8oyF6/3utoRsb4Ho6yrLxRGhzYTHDle5rDZi8WjG82LMYrrYaXTy1rA==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
 
-  '@angular/core@21.2.27':
-    resolution: {integrity: sha512-BLBJF78LOcG6Hp4hf2FRIqPa5MNwQx5buzoYZzbdCOlD1VCPZYg2KXwyRtfxydFUYB5UES1+T82yuwy8KAeP1g==}
-    engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
+  '@angular/core@22.3.3':
+    resolution: {integrity: sha512-ZjYy8TiFYBS+yXAut9zFMYUj4s5G6Mv3RoWztG+D9Ls8eD/a8wQML+cNLghiHWXOfWRr4nBe/c+U4xRdttTFEw==}
+    engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
     peerDependencies:
-      '@angular/compiler': 21.2.27
+      '@angular/compiler': 22.3.3
       rxjs: ^6.5.3 || ^7.4.0
       zone.js: ~0.15.0 || ~0.16.0
     peerDependenciesMeta:
@@ -1941,9 +1941,9 @@ packages:
 
 snapshots:
 
-  '@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2)':
+  '@angular/common@21.2.27(@angular/core@22.3.3(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2)':
     dependencies:
-      '@angular/core': 21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)
+      '@angular/core': 22.3.3(@angular/compiler@21.2.27)(rxjs@7.8.2)
       rxjs: 7.8.2
       tslib: 2.9.1
 
@@ -1967,17 +1967,17 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)':
+  '@angular/core@22.3.3(@angular/compiler@21.2.27)(rxjs@7.8.2)':
     dependencies:
       rxjs: 7.8.2
       tslib: 2.9.1
     optionalDependencies:
       '@angular/compiler': 21.2.27
 
-  '@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))':
+  '@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@22.3.3(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@21.2.27)(rxjs@7.8.2))':
     dependencies:
-      '@angular/common': 21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2)
-      '@angular/core': 21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)
+      '@angular/common': 21.2.27(@angular/core@22.3.3(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core': 22.3.3(@angular/compiler@21.2.27)(rxjs@7.8.2)
       tslib: 2.9.1
 
   '@babel/code-frame@7.29.20':
